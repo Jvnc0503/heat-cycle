@@ -3,13 +3,17 @@ set -euo pipefail
 
 INSTALL_DIR="${HOME}/.local/share/mprime"
 BIN_LINK="${HOME}/.local/bin/mprime"
-# Official GIMPS Linux 64-bit release (adjust version URL if needed)
 MPRIME_URL="https://www.mersenne.org/download/software/v30/30.19/p95v3019b20.linux64.tar.gz"
-TMP_ARCHIVE="/tmp/mprime.tar.gz"
+TMP_ARCHIVE="$(mktemp /tmp/mprime.XXXXXX.tar.gz)"
+
+# Always remove the temporary archive on exit, error, or Ctrl+C
+cleanup() {
+    rm -f "$TMP_ARCHIVE"
+}
+trap cleanup EXIT INT TERM
 
 echo "Installing mprime (Prime95 for Linux) to ${INSTALL_DIR}..."
 
-# Ensure curl/wget and tar exist
 if ! command -v tar >/dev/null 2>&1; then
     echo "Error: 'tar' is required. Install it with: sudo apt install tar"
     exit 1
@@ -44,17 +48,13 @@ MaxTortureFFT=32
 TortureThreads=0
 EOF
 
-# Note: TortureThreads=0 tells mprime to auto-detect all logical CPU threads.
-# Ensure local.txt exists to skip the initial GIMPS account prompt
+# Skip the initial GIMPS account prompt
 cat > "${INSTALL_DIR}/local.txt" <<'EOF'
 UsePrimenet=0
 EOF
 
 echo "--------------------------------------------------"
-echo "mprime installed successfully!"
+echo "mprime installed successfully! Temporary archive removed."
 echo "Binary location: ${INSTALL_DIR}/mprime"
 echo "Symlink created: ${BIN_LINK}"
 echo "Pre-configured for Small FFTs (4K-32K, all threads)."
-echo ""
-echo "If 'mprime' is not found, make sure ~/.local/bin is in your PATH:"
-echo "  export PATH=\"\$HOME/.local/bin:\$PATH\""
